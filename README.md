@@ -144,7 +144,7 @@ Hasil yang sudah direkam ada di folder [`bukti/`](bukti/): 60 kasus lulus, nol e
 
 | Peran | Nama | NIM |
 | --- | --- | --- |
-| Mahasiswa A, Modul Data | Keykadelio Soewardana | _isi NIM_ |
+| Mahasiswa A, Modul Data | Keykadelio Soewardana | 260530911036 |
 | Mahasiswa B, Modul Transaksi | Rizky Ilham Wicaksono | 260530911154 |
 
 Dosen pengampu: I Made Sunia Raharja, S.Kom., M.Cs.
