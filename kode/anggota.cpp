@@ -1,92 +1,16 @@
-// anggota.cpp - modul anggota (Mahasiswa B)
+// anggota.cpp - Modul Anggota (F2) - Penanggung jawab: Mahasiswa B
 #include <iostream>
 #include <iomanip>
 #include "sipus.h"
 using namespace std;
 
-// Cek format "AG-xxx": 6 karakter, diawali "AG-", lalu 3 digit
-bool idAnggotaValid(const string& id) {
-    if (id.length() != 6 || id.substr(0, 3) != "AG-") {
-        return false;
-    }
-    for (int i = 3; i < 6; ++i) {
-        if (id[i] < '0' || id[i] > '9') {
-            return false;
-        }
-    }
-    return true;
-}
-
-// Pembesaran kapasitas (hanya dipakai di file ini)
-static void perbesar(DaftarAnggota& d) {
-    int kapasitasBaru = (d.kapasitas == 0) ? 4 : d.kapasitas * 2;
-    Anggota* arrayBaru = new Anggota[kapasitasBaru];   // 1. buat array baru
-    for (int i = 0; i < d.n; ++i) {                    // 2. salin isi lama
-        arrayBaru[i] = d.data[i];
-    }
-    delete[] d.data;                                   // 3. buang array lama
-    d.data = arrayBaru;                                // 4. arahkan ke array baru
-    d.kapasitas = kapasitasBaru;
-}
+// ---------- Memori dinamis DaftarAnggota ----------
 
 void inisialisasi(DaftarAnggota& d, int kapasitasAwal) {
     if (kapasitasAwal < 1) kapasitasAwal = 1;
-    if (kapasitasAwal > 4) kapasitasAwal = 4;   // aturan: kapasitas AWAL maks. 4
     d.data = new Anggota[kapasitasAwal];
     d.n = 0;
     d.kapasitas = kapasitasAwal;
-}
-
-Anggota* cariAnggota(DaftarAnggota& d, const string& id) {
-    for (int i = 0; i < d.n; ++i) {
-        if (d.data[i].id == id) {
-            return &d.data[i];
-        }
-    }
-    return nullptr;
-}
-
-// false jika format ID salah, nama kosong, atau ID ganda
-bool tambahAnggota(DaftarAnggota& d, const Anggota& a) {
-    if (!idAnggotaValid(a.id)) return false;
-    if (a.nama.empty()) return false;
-    if (cariAnggota(d, a.id) != nullptr) return false;
-
-    if (d.n == d.kapasitas) {
-        perbesar(d);                 // tidak dibatasi 4
-    }
-    d.data[d.n] = a;
-    d.data[d.n].sedangPinjam = 0;    // anggota baru belum meminjam
-    d.n++;
-    return true;
-}
-
-// Mengubah nama dan prodi saja
-bool ubahAnggota(DaftarAnggota& d, const string& id, const Anggota& baru) {
-    Anggota* p = cariAnggota(d, id);
-    if (p == nullptr) return false;
-    if (baru.nama.empty()) return false;
-    p->nama = baru.nama;
-    p->prodi = baru.prodi;
-    return true;
-}
-
-void tampilAnggota(const DaftarAnggota& d) {
-    const string garis = "+--------+----------------------+----------------------+--------+\n";
-    cout << garis;
-    cout << "| " << left << setw(6) << "ID"
-         << " | " << setw(20) << "Nama"
-         << " | " << setw(20) << "Prodi"
-         << " | " << setw(6) << "Pinjam" << " |\n";
-    cout << garis;
-
-    for (int i = 0; i < d.n; ++i) {
-        cout << "| " << left << setw(6) << d.data[i].id
-             << " | " << setw(20) << d.data[i].nama
-             << " | " << setw(20) << d.data[i].prodi
-             << " | " << setw(6) << d.data[i].sedangPinjam << " |\n";
-    }
-    cout << garis;
 }
 
 void bebaskan(DaftarAnggota& d) {
@@ -96,7 +20,66 @@ void bebaskan(DaftarAnggota& d) {
     d.kapasitas = 0;
 }
 
+// Menggandakan kapasitas: alokasi baru, salin isi, bebaskan yang lama.
+static void perbesar(DaftarAnggota& d) {
+    int kapBaru = d.kapasitas * 2;
+    Anggota* baru = new Anggota[kapBaru];
+    for (int i = 0; i < d.n; i++) baru[i] = d.data[i];
+    delete[] d.data;
+    d.data = baru;
+    d.kapasitas = kapBaru;
+}
 
+// ---------- Validasi ----------
 
+// Format "AG-xxx": tepat 6 karakter, 3 digit setelah tanda hubung.
+bool idAnggotaValid(const string& id) {
+    if (id.size() != 6 || id.compare(0, 3, "AG-") != 0) return false;
+    for (int i = 3; i < 6; i++)
+        if (id[i] < '0' || id[i] > '9') return false;
+    return true;
+}
 
+// ---------- Operasi data ----------
 
+Anggota* cariAnggota(DaftarAnggota& d, const string& id) {
+    for (int i = 0; i < d.n; i++)
+        if (d.data[i].id == id) return &d.data[i];
+    return nullptr;
+}
+
+bool tambahAnggota(DaftarAnggota& d, const Anggota& a) {
+    if (!idAnggotaValid(a.id)) return false;
+    if (a.nama.empty() || a.prodi.empty()) return false;
+    if (cariAnggota(d, a.id) != nullptr) return false;   // ID harus unik
+    if (d.n == d.kapasitas) perbesar(d);
+    d.data[d.n] = a;
+    d.data[d.n].sedangPinjam = 0;                        // anggota baru belum meminjam
+    d.n++;
+    return true;
+}
+
+bool ubahAnggota(DaftarAnggota& d, const string& id,
+                 const string& namaBaru, const string& prodiBaru) {
+    Anggota* p = cariAnggota(d, id);
+    if (p == nullptr) return false;
+    if (namaBaru.empty() || prodiBaru.empty()) return false;
+    p->nama = namaBaru;
+    p->prodi = prodiBaru;
+    return true;                                         // ID & sedangPinjam tidak berubah
+}
+
+void tampilAnggota(const DaftarAnggota& d) {
+    if (d.n == 0) {
+        cout << "(belum ada anggota)\n";
+        return;
+    }
+    cout << left << setw(8) << "ID" << setw(24) << "Nama"
+         << setw(20) << "Prodi" << "Dipinjam\n";
+    cout << string(60, '-') << "\n";
+    for (int i = 0; i < d.n; i++) {
+        const Anggota& a = d.data[i];
+        cout << left << setw(8) << a.id << setw(24) << a.nama
+             << setw(20) << a.prodi << a.sedangPinjam << "/" << MAKS_PINJAM << "\n";
+    }
+}
